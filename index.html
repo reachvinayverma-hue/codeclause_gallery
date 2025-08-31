@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filter Snap Gallery - Beautiful Image Gallery</title>
+    <meta name="description" content="Explore stunning images across different categories with our interactive filter gallery. Discover nature, architecture, and art photography.">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #ffffff;
+            color: #1a1a1a;
+            line-height: 1.6;
+        }
+
+        .gallery-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 1rem;
+        }
+
+        .gallery-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .gallery-title {
+            font-size: 3rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #0EA5E9, #8B5CF6, #EAB308);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .gallery-subtitle {
+            font-size: 1.25rem;
+            color: #6B7280;
+            margin-bottom: 2rem;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .filter-btn {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid #E5E7EB;
+            background: #ffffff;
+            color: #374151;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-color: #0EA5E9;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #0EA5E9, #8B5CF6);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.4);
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .gallery-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            background: #ffffff;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+            transform: translateY(2rem);
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .gallery-card:hover {
+            transform: scale(1.02) translateY(-0.5rem);
+            box-shadow: 0 25px 50px -12px rgba(14, 165, 233, 0.3);
+        }
+
+        .gallery-card.hidden {
+            display: none;
+        }
+
+        .card-image-container {
+            position: relative;
+            aspect-ratio: 4/3;
+            overflow: hidden;
+        }
+
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .gallery-card:hover .card-image {
+            transform: scale(1.1);
+        }
+
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.2), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .gallery-card:hover .card-overlay {
+            opacity: 1;
+        }
+
+        .card-content {
+            position: absolute;
+            bottom: 1rem;
+            left: 1rem;
+            right: 1rem;
+            transform: translateY(1rem);
+            transition: transform 0.3s ease;
+            opacity: 0;
+        }
+
+        .gallery-card:hover .card-content {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 0.25rem;
+        }
+
+        .card-category {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: capitalize;
+        }
+
+        .card-indicator {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            width: 0.5rem;
+            height: 0.5rem;
+            background: #0EA5E9;
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+            opacity: 0;
+            animation: pulse 2s infinite;
+            transition: opacity 0.3s ease;
+        }
+
+        .gallery-card:hover .card-indicator {
+            opacity: 1;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 3rem;
+            color: #6B7280;
+            font-size: 1.125rem;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .gallery-container {
+                padding: 2rem 1rem;
+            }
+            
+            .gallery-title {
+                font-size: 2rem;
+            }
+            
+            .gallery-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+            
+            .filter-buttons {
+                gap: 0.5rem;
+            }
+            
+            .filter-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="gallery-container">
+        <!-- Header -->
+        <header class="gallery-header">
+            <h1 class="gallery-title">Filter Snap Gallery</h1>
+            <p class="gallery-subtitle">Discover beautiful imagery across different categories</p>
+        </header>
+
+        <!-- Filter Buttons -->
+        <nav class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="nature">Nature</button>
+            <button class="filter-btn" data-filter="architecture">Architecture</button>
+            <button class="filter-btn" data-filter="art">Art</button>
+        </nav>
+
+        <!-- Gallery Grid -->
+        <main class="gallery-grid" id="galleryGrid">
+            <!-- Nature Images -->
+            <article class="gallery-card" data-category="nature">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop&crop=center" alt="Mountain sunset landscape" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Mountain Sunset</h3>
+                        <p class="card-category">nature</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <article class="gallery-card" data-category="nature">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&h=600&fit=crop&crop=center" alt="Misty forest scene" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Misty Forest</h3>
+                        <p class="card-category">nature</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <article class="gallery-card" data-category="nature">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=800&h=600&fit=crop&crop=center" alt="Crystal clear mountain lake" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Mountain Lake</h3>
+                        <p class="card-category">nature</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <!-- Architecture Images -->
+            <article class="gallery-card" data-category="architecture">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&h=600&fit=crop&crop=center" alt="Modern minimalist building" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Modern Lines</h3>
+                        <p class="card-category">architecture</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <article class="gallery-card" data-category="architecture">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1494145904049-0dca59b4bbad?w=800&h=600&fit=crop&crop=center" alt="Futuristic skyscraper" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Urban Future</h3>
+                        <p class="card-category">architecture</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <article class="gallery-card" data-category="architecture">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&h=600&fit=crop&crop=center" alt="Historic Gothic cathedral" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Gothic Heritage</h3>
+                        <p class="card-category">architecture</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <!-- Art Images -->
+            <article class="gallery-card" data-category="art">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=800&h=600&fit=crop&crop=center" alt="Abstract digital art" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Digital Flow</h3>
+                        <p class="card-category">art</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <article class="gallery-card" data-category="art">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=800&h=600&fit=crop&crop=center" alt="Colorful street mural" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Street Expression</h3>
+                        <p class="card-category">art</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+
+            <article class="gallery-card" data-category="art">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1578321272176-b7bbc0679853?w=800&h=600&fit=crop&crop=center" alt="Elegant modern sculpture" class="card-image">
+                    <div class="card-overlay"></div>
+                    <div class="card-content">
+                        <h3 class="card-title">Sculptural Beauty</h3>
+                        <p class="card-category">art</p>
+                    </div>
+                    <div class="card-indicator"></div>
+                </div>
+            </article>
+        </main>
+
+        <!-- No Results Message -->
+        <div class="no-results" id="noResults" style="display: none;">
+            <p>No items found in this category.</p>
+        </div>
+    </div>
+
+    <script>
+        // Gallery Filter Functionality
+        class FilterGallery {
+            constructor() {
+                this.filterButtons = document.querySelectorAll('.filter-btn');
+                this.galleryCards = document.querySelectorAll('.gallery-card');
+                this.noResults = document.getElementById('noResults');
+                this.activeFilter = 'all';
+                
+                this.init();
+            }
+
+            init() {
+                // Add event listeners to filter buttons
+                this.filterButtons.forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const filter = e.target.getAttribute('data-filter');
+                        this.filterGallery(filter);
+                        this.updateActiveButton(e.target);
+                    });
+                });
+
+                // Add staggered animation delays
+                this.addAnimationDelays();
+            }
+
+            filterGallery(filter) {
+                this.activeFilter = filter;
+                let visibleCount = 0;
+
+                this.galleryCards.forEach((card, index) => {
+                    const category = card.getAttribute('data-category');
+                    const shouldShow = filter === 'all' || category === filter;
+
+                    if (shouldShow) {
+                        card.classList.remove('hidden');
+                        card.style.animationDelay = `${index * 100}ms`;
+                        visibleCount++;
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+
+                // Show/hide no results message
+                if (visibleCount === 0) {
+                    this.noResults.style.display = 'block';
+                } else {
+                    this.noResults.style.display = 'none';
+                }
+            }
+
+            updateActiveButton(activeButton) {
+                // Remove active class from all buttons
+                this.filterButtons.forEach(button => {
+                    button.classList.remove('active');
+                });
+
+                // Add active class to clicked button
+                activeButton.classList.add('active');
+            }
+
+            addAnimationDelays() {
+                this.galleryCards.forEach((card, index) => {
+                    card.style.animationDelay = `${index * 100}ms`;
+                });
+            }
+
+            // Method to add new gallery items dynamically
+            addGalleryItem(imageData) {
+                const galleryGrid = document.getElementById('galleryGrid');
+                const newCard = document.createElement('article');
+                newCard.className = 'gallery-card';
+                newCard.setAttribute('data-category', imageData.category);
+
+                newCard.innerHTML = `
+                    <div class="card-image-container">
+                        <img src="${imageData.src}" alt="${imageData.alt}" class="card-image">
+                        <div class="card-overlay"></div>
+                        <div class="card-content">
+                            <h3 class="card-title">${imageData.title}</h3>
+                            <p class="card-category">${imageData.category}</p>
+                        </div>
+                        <div class="card-indicator"></div>
+                    </div>
+                `;
+
+                galleryGrid.appendChild(newCard);
+                this.galleryCards = document.querySelectorAll('.gallery-card');
+                
+                // Re-apply current filter
+                this.filterGallery(this.activeFilter);
+            }
+        }
+
+        // Initialize the gallery when the page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const gallery = new FilterGallery();
+
+            // Example of how to add new items dynamically
+            // gallery.addGalleryItem({
+            //     src: 'path/to/your/image.jpg',
+            //     alt: 'Description of image',
+            //     title: 'Image Title',
+            //     category: 'nature' // or 'architecture', 'art'
+            // });
+        });
+
+        // Add smooth scrolling for better UX
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const activeButton = document.querySelector('.filter-btn.active');
+            const currentIndex = Array.from(filterButtons).indexOf(activeButton);
+
+            if (e.key === 'ArrowLeft' && currentIndex > 0) {
+                filterButtons[currentIndex - 1].click();
+            } else if (e.key === 'ArrowRight' && currentIndex < filterButtons.length - 1) {
+                filterButtons[currentIndex + 1].click();
+            }
+        });
+    </script>
+</body>
+</html>
